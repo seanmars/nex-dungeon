@@ -59,6 +59,28 @@ canvas{display:block;image-rendering:pixelated}
 #snd{all:unset;position:absolute;right:calc(var(--px)*4);bottom:calc(var(--px)*4);cursor:pointer;pointer-events:auto;display:flex;align-items:center;gap:calc(var(--px)*2);font-size:calc(var(--px)*7);color:#d8c7a2;opacity:.72;padding:calc(var(--px)*2);min-height:32px}
 #snd:hover{opacity:1}#snd:focus-visible{outline:var(--px) solid var(--bone)}
 #snd.icon span{display:none}#snd.icon{opacity:.45}
+/* touch screens: a movement pad that gives way to big combat buttons */
+#pad{display:none}
+.touch #pad,.touch #btns{--px:3px}
+.touch #pad{--k:clamp(54px,16vmin,80px);position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template:"tl f tr" var(--k) "sl b sr" var(--k)/var(--k) var(--k) var(--k);gap:8px;justify-content:center;opacity:.6;transition:opacity .15s steps(4)}
+.touch.player #pad{opacity:1}
+.touch #pad.off{opacity:0}
+#pad button{all:unset;box-sizing:border-box;display:grid;place-items:center;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;background:#15100da6;border:2px solid #6d5539;box-shadow:0 0 0 2px var(--ink);filter:drop-shadow(0 2px 0 #0c0a0980)}
+#pad.off button{pointer-events:none}
+#pad button.down{background:#ffb14ad9;border-color:#ffe2ae}
+#pad button.down canvas{filter:brightness(.15)}
+#pad button:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
+#pad canvas{pointer-events:none}
+#pad [data-a=turnLeft]{grid-area:tl}#pad [data-a=forward]{grid-area:f}#pad [data-a=turnRight]{grid-area:tr}#pad [data-a=strafeLeft]{grid-area:sl}#pad [data-a=back]{grid-area:b}#pad [data-a=strafeRight]{grid-area:sr}
+.touch #btns{gap:12px;bottom:max(22px,env(safe-area-inset-bottom))}
+.touch #btns button{height:68px;padding:0 16px 0 12px;touch-action:none;-webkit-tap-highlight-color:transparent}
+.touch #snd{top:calc(var(--px)*42);bottom:auto;right:auto;left:max(calc(var(--px)*4),env(safe-area-inset-left));min-height:44px}
+/* sideways, each thumb gets its own cluster: walk on the left, turn on the right; block left, attack right */
+@media (orientation:landscape){
+.touch #pad{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));grid-template:". f . . . ." var(--k) "sl b sr . tl tr" var(--k)/var(--k) var(--k) var(--k) 1fr var(--k) var(--k)}
+.touch #btns{left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));flex-direction:row-reverse;justify-content:space-between;transform:translateY(calc(100% + 40px));pointer-events:none}
+.touch #btns.on{transform:none}.touch #btns.on button{pointer-events:auto}
+}
 #nogl{position:fixed;inset:0;display:none;place-items:center;font:24px Jersey,monospace;color:var(--bone)}
 @media (max-aspect-ratio:3/4){#btns{gap:calc(var(--px)*2)}#msg{bottom:32%}#title{font-size:calc(var(--px)*24);top:15%}#snd{bottom:calc(var(--px)*25)}}
 </style>
@@ -73,6 +95,10 @@ canvas{display:block;image-rendering:pixelated}
   <div id="title" class="on">Torchlight Depths</div>
   <div id="dead"><h2>The torch goes out</h2><dl><dt>Depth reached</dt><dd id="dDepth"></dd><dt>Monsters slain</dt><dd id="dSlain"></dd></dl></div>
   <div id="btns"><button id="bAttack" type="button">ATTACK</button><button id="bBlock" type="button">BLOCK</button></div>
+  <div id="pad">
+    <button type="button" data-a="turnLeft" aria-label="turn left"></button><button type="button" data-a="forward" aria-label="step forward"></button><button type="button" data-a="turnRight" aria-label="turn right"></button>
+    <button type="button" data-a="strafeLeft" aria-label="step left"></button><button type="button" data-a="back" aria-label="step back"></button><button type="button" data-a="strafeRight" aria-label="step right"></button>
+  </div>
   <button id="snd" type="button"><span>click for sound</span></button>
 </div>
 <div id="nogl">This game needs WebGL 2.</div>
@@ -5836,6 +5862,9 @@ float cracks(vec2 uv, float per, float w){
   // src/hud.js
   var PAL = { o: "#0c0a09", r: "#d8412f", R: "#ff8f77", d: "#8e211d", e: "#2c1c1a", g: "#f0b43a", G: "#ffe59a", b: "#9a6a1e", w: "#e6edf5", W: "#9fb0c3", s: "#5d6c80", h: "#7a4d28", H: "#4a2d17", p: "#c8304a", P: "#ff7d8e", c: "#8a6a44", n: "#e9dcc0", N: "#b3a17f", k: "#15100d", y: "#ffd85a", a: "#ff9b3d", A: "#ff5a2a", t: "#8fd16a", T: "#4d8f3f", x: "#6f7f93" };
   var ART = {
+    up: [".....n.....", "....nnn....", "...nnnnn...", "..nnnnnnn..", ".nnnnnnnnn.", "....nnn....", "....nnn....", "....nnn....", "....nnn...."],
+    side: ["....n......", "...nn......", "..nnn......", ".nnnnnnnnn.", "nnnnnnnnnn.", ".nnnnnnnnn.", "..nnn......", "...nn......", "....n......"],
+    turn: ["...n.......", "..nn.......", ".nnnnnnn...", "nnnnnnnnn..", ".nnnnnnnnn.", "..nn...nnn.", "...n....nn.", "........nn.", ".......nnn.", "......nnn.."],
     torch: ["....a....", "...aA....", "...aaA...", "..aGaaA..", "..aGGaA..", ".aaGGGaA.", ".aGGnGaA.", "..aGGaa..", "...ggg...", "..hhhhh..", "...hHh...", "...hHh...", "...hHh...", "....H...."],
     heart: ["..ooo.ooo..", ".orrrorrro.", "orRRrrrrrdo", "orRrrrrrrdo", "orrrrrrrrdo", ".orrrrrrdo.", "..orrrrdo..", "...orrdo...", "....odo....", ".....o....."],
     potion: ["..oooo..", "..occo..", "..onno..", ".oWwwWo.", "oPppppdo", "oPpppppo", "opppppdo", ".opppdo.", "..oooo.."],
@@ -5868,6 +5897,7 @@ float cracks(vec2 uv, float per, float w){
     return c;
   }
   var $ = (id2) => document.getElementById(id2);
+  var MOVES = { turnLeft: ["turn", ""], forward: ["up", ""], turnRight: ["turn", "scaleX(-1)"], strafeLeft: ["side", ""], back: ["up", "scaleY(-1)"], strafeRight: ["side", "scaleX(-1)"] };
   var Hud = class {
     constructor() {
       this.hearts = $("hearts");
@@ -5887,6 +5917,12 @@ float cracks(vec2 uv, float per, float w){
         b.setAttribute("aria-label", k);
         $("stats").append(...art ? [b, c] : [c, b]);
         this.val[k] = b;
+      }
+      this.pad = $("pad");
+      for (const b of this.pad.children) {
+        const [art, flip] = MOVES[b.dataset.a], c = draw(art);
+        c.style.transform = flip;
+        b.append(c);
       }
       this.bA.prepend(draw("sword"));
       this.bB.prepend(draw("shield"));
@@ -5950,7 +5986,21 @@ float cracks(vec2 uv, float per, float w){
       void this.intent.offsetWidth;
       this.intent.className = i === "HEAVY" ? "on heavy" : "on";
     }
+    /** Touch layout: movement pad while exploring, big combat buttons in a fight. */
+    touch(on) {
+      document.documentElement.classList.toggle("touch", on);
+    }
+    player(on) {
+      if (this.cache.player !== on) {
+        this.cache.player = on;
+        document.documentElement.classList.toggle("player", on);
+      }
+    }
+    press(b, on) {
+      b.classList.toggle("down", on);
+    }
     buttons(on, ready) {
+      this.pad.classList.toggle("off", on);
       this.btns.classList.toggle("on", on);
       this.btns.classList.toggle("wait", !ready);
     }
@@ -5977,11 +6027,13 @@ float cracks(vec2 uv, float per, float w){
       setTimeout(() => $("title").classList.remove("on"), ms);
     }
     death(d, s) {
+      this.pad.classList.add("off");
       $("dDepth").textContent = d;
       $("dSlain").textContent = s;
       $("dead").classList.add("on");
     }
     hideDeath() {
+      this.pad.classList.remove("off");
       $("dead").classList.remove("on");
     }
   };
@@ -10269,9 +10321,12 @@ void main(){
   var Input = class {
     constructor(game, sound) {
       this.g = game;
-      this.down = /* @__PURE__ */ new Set();
+      this.down = /* @__PURE__ */ new Map();
       this.pad = /* @__PURE__ */ new Set();
-      const $2 = (i) => document.getElementById(i), snd = $2("snd");
+      this.fingers = /* @__PURE__ */ new Map();
+      const $2 = (i) => document.getElementById(i), snd = $2("snd"), hud = game.v.hud;
+      const coarse = matchMedia("(hover: none) and (pointer: coarse)").matches;
+      hud.touch(coarse);
       addEventListener("keydown", (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (document.activeElement === snd && (e.code === "Space" || e.code === "Enter")) return;
@@ -10287,6 +10342,8 @@ void main(){
       addEventListener("blur", () => {
         this.down.clear();
         game.held = null;
+        for (const [, b] of this.fingers) hud.press(b, false);
+        this.fingers.clear();
       });
       snd.addEventListener("pointerdown", (e) => e.stopPropagation());
       snd.addEventListener("click", (e) => {
@@ -10298,25 +10355,41 @@ void main(){
         snd.blur();
       });
       addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") hud.touch(true);
+        else if (!coarse) hud.touch(false);
+        const m = e.target.closest?.("#pad button");
+        if (m) {
+          e.preventDefault();
+          this.fingers.set(e.pointerId, m);
+          hud.press(m, true);
+          this.start(m.dataset.a, "touch" + e.pointerId);
+          return;
+        }
         const b = e.target.closest?.("#btns button");
         if (b) {
           e.preventDefault();
           game.press(b.id === "bAttack" ? "attack" : "block");
-          this.tapped = true;
           return;
         }
-        this.swipe = { x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse" };
+        this.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse" };
         this.wasAttract = game.takeover();
       });
+      const lift = (e) => {
+        const m = this.fingers.get(e.pointerId);
+        if (!m) return;
+        this.fingers.delete(e.pointerId);
+        if (![...this.fingers.values()].includes(m)) hud.press(m, false);
+        this.stop("touch" + e.pointerId);
+      };
+      addEventListener("pointerup", lift);
+      addEventListener("pointercancel", lift);
       addEventListener("pointerup", (e) => {
         const s = this.swipe;
+        if (!s || s.id !== e.pointerId) return;
         this.swipe = null;
-        if (!s || !s.touch || this.wasAttract) return;
+        if (!s.touch || this.wasAttract) return;
         const dx = e.clientX - s.x, dy = e.clientY - s.y;
-        if (Math.hypot(dx, dy) < 34) {
-          if (game.phase === "explore") game.press("forward");
-          return;
-        }
+        if (Math.hypot(dx, dy) < 34) return;
         game.press(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "turnRight" : "turnLeft" : dy < 0 ? "forward" : "back");
       });
       for (const b of [$2("bAttack"), $2("bBlock")]) b.addEventListener("click", (e) => {
@@ -10330,7 +10403,7 @@ void main(){
       if (g.takeover()) return;
       g.idle = 0;
       if (!a) return;
-      this.down.add(code);
+      this.down.set(code, a);
       g.submit(a);
       if (a !== "attack" && a !== "block") g.held = { a, code, t: g.time, wait: a.startsWith("turn") ? 0.55 : 0.05 };
     }
@@ -10339,7 +10412,7 @@ void main(){
       const g = this.g;
       if (g.held && g.held.code === code) {
         g.held = null;
-        for (const c of this.down) if (KEYS[c] && KEYS[c] !== "attack" && KEYS[c] !== "block") g.held = { a: KEYS[c], code: c, t: g.time, wait: 0 };
+        for (const [c, a] of this.down) if (a !== "attack" && a !== "block") g.held = { a, code: c, t: g.time, wait: 0 };
       }
     }
     poll() {
@@ -10355,10 +10428,7 @@ void main(){
       if (Math.abs(y) > 0.6 && Math.abs(y) > Math.abs(x)) now.add(y < 0 ? 12 : 13);
       else if (Math.abs(x) > 0.6) now.add(x < 0 ? 14 : 15);
       for (const i of now) if (!this.pad.has(i)) this.start(PAD[i], "pad" + i);
-      for (const i of this.pad) if (!now.has(i)) {
-        this.down.delete("pad" + i);
-        if (g.held?.code === "pad" + i) g.held = null;
-      }
+      for (const i of this.pad) if (!now.has(i)) this.stop("pad" + i);
       this.pad = now;
     }
   };
@@ -10488,6 +10558,7 @@ void main(){
       U.uHurt.value = game.hurt;
       U.uFade.value = game.fade;
       placeFoe();
+      hud.player(game.mode === "player");
     }
     function draw2() {
       renderer.info.reset();

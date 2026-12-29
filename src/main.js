@@ -63,7 +63,7 @@ async function boot() {
     fx.update(dt, { open: (x, z) => game.D.open(Math.round(x / TILE), Math.round(z / TILE)), hero: camera.position, flames: W3.flames, cam: camera.position, onCoin: () => game.onCoin() });
     // soften only what lies beyond the room the hero stands in
     const a = game.D.areas[game.D.a(game.hero.x, game.hero.z)] || game.D.start; let far = 0; const corners = a.kind === 'corr' ? [a.tiles[0], a.tiles[a.L - 1]] : [[a.x0, a.z0], [a.x1, a.z0], [a.x0, a.z1], [a.x1, a.z1]]; for (const [x, z] of corners) far = Math.max(far, Math.hypot(x * TILE - camera.position.x, z * TILE - camera.position.z)); const U = post.u; U.uBlur.value = damp(U.uBlur.value, Math.max(6, far + 2.2), 5, dt); U.uTime.value = t; U.uHurt.value = game.hurt; U.uFade.value = game.fade;
-    placeFoe();
+    placeFoe(); hud.player(game.mode === 'player');
   }
   function draw() {
     renderer.info.reset(); renderer.shadowMap.needsUpdate = true; const near = game.world && game.world.puddleList.some(p => game.vis.has(p.area) && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 13);

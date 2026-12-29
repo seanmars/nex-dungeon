@@ -59,6 +59,28 @@ canvas{display:block;image-rendering:pixelated}
 #snd{all:unset;position:absolute;right:calc(var(--px)*4);bottom:calc(var(--px)*4);cursor:pointer;pointer-events:auto;display:flex;align-items:center;gap:calc(var(--px)*2);font-size:calc(var(--px)*7);color:#d8c7a2;opacity:.72;padding:calc(var(--px)*2);min-height:32px}
 #snd:hover{opacity:1}#snd:focus-visible{outline:var(--px) solid var(--bone)}
 #snd.icon span{display:none}#snd.icon{opacity:.45}
+/* touch screens: a movement pad that gives way to big combat buttons */
+#pad{display:none}
+.touch #pad,.touch #btns{--px:3px}
+.touch #pad{--k:clamp(54px,16vmin,80px);position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template:"tl f tr" var(--k) "sl b sr" var(--k)/var(--k) var(--k) var(--k);gap:8px;justify-content:center;opacity:.6;transition:opacity .15s steps(4)}
+.touch.player #pad{opacity:1}
+.touch #pad.off{opacity:0}
+#pad button{all:unset;box-sizing:border-box;display:grid;place-items:center;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;background:#15100da6;border:2px solid #6d5539;box-shadow:0 0 0 2px var(--ink);filter:drop-shadow(0 2px 0 #0c0a0980)}
+#pad.off button{pointer-events:none}
+#pad button.down{background:#ffb14ad9;border-color:#ffe2ae}
+#pad button.down canvas{filter:brightness(.15)}
+#pad button:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
+#pad canvas{pointer-events:none}
+#pad [data-a=turnLeft]{grid-area:tl}#pad [data-a=forward]{grid-area:f}#pad [data-a=turnRight]{grid-area:tr}#pad [data-a=strafeLeft]{grid-area:sl}#pad [data-a=back]{grid-area:b}#pad [data-a=strafeRight]{grid-area:sr}
+.touch #btns{gap:12px;bottom:max(22px,env(safe-area-inset-bottom))}
+.touch #btns button{height:68px;padding:0 16px 0 12px;touch-action:none;-webkit-tap-highlight-color:transparent}
+.touch #snd{top:calc(var(--px)*42);bottom:auto;right:auto;left:max(calc(var(--px)*4),env(safe-area-inset-left));min-height:44px}
+/* sideways, each thumb gets its own cluster: walk on the left, turn on the right; block left, attack right */
+@media (orientation:landscape){
+.touch #pad{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));grid-template:". f . . . ." var(--k) "sl b sr . tl tr" var(--k)/var(--k) var(--k) var(--k) 1fr var(--k) var(--k)}
+.touch #btns{left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));flex-direction:row-reverse;justify-content:space-between;transform:translateY(calc(100% + 40px));pointer-events:none}
+.touch #btns.on{transform:none}.touch #btns.on button{pointer-events:auto}
+}
 #nogl{position:fixed;inset:0;display:none;place-items:center;font:24px Jersey,monospace;color:var(--bone)}
 @media (max-aspect-ratio:3/4){#btns{gap:calc(var(--px)*2)}#msg{bottom:32%}#title{font-size:calc(var(--px)*24);top:15%}#snd{bottom:calc(var(--px)*25)}}
 </style>
@@ -73,6 +95,10 @@ canvas{display:block;image-rendering:pixelated}
   <div id="title" class="on">Torchlight Depths</div>
   <div id="dead"><h2>The torch goes out</h2><dl><dt>Depth reached</dt><dd id="dDepth"></dd><dt>Monsters slain</dt><dd id="dSlain"></dd></dl></div>
   <div id="btns"><button id="bAttack" type="button">ATTACK</button><button id="bBlock" type="button">BLOCK</button></div>
+  <div id="pad">
+    <button type="button" data-a="turnLeft" aria-label="turn left"></button><button type="button" data-a="forward" aria-label="step forward"></button><button type="button" data-a="turnRight" aria-label="turn right"></button>
+    <button type="button" data-a="strafeLeft" aria-label="step left"></button><button type="button" data-a="back" aria-label="step back"></button><button type="button" data-a="strafeRight" aria-label="step right"></button>
+  </div>
   <button id="snd" type="button"><span>click for sound</span></button>
 </div>
 <div id="nogl">This game needs WebGL 2.</div>
