@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Torchlight Depths</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%23110e0c'/%3E%3Cpath d='M3 1h1v1h1v1h1v2H5v1H3V5H2V3h1z' fill='%23ff9a2e'/%3E%3Cpath d='M3 6h2v2H3z' fill='%236b4526'/%3E%3C/svg%3E">
+<!--
+  Torchlight Depths. One self-contained file: no network requests.
+  Bundled: three.js (MIT, https://threejs.org), Jersey 10 and Jacquard 12 (SIL Open Font License 1.1).
+-->
+<style>
+@font-face{font-family:Jersey;src:url(data:font/woff2;base64,{{JERSEY}}) format('woff2');font-display:block}
+@font-face{font-family:Jacquard;src:url(data:font/woff2;base64,{{JACQUARD}}) format('woff2');font-display:block}
+:root{--px:3px;--ink:#0c0a09;--bone:#e9dcc0;--ember:#ffab45;--blood:#d8412f;--steel:#a9b8c9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+body{font:calc(var(--px)*10)/1 Jersey,monospace;color:var(--bone);-webkit-font-smoothing:none;font-smooth:never}
+canvas{display:block;image-rendering:pixelated}
+#view{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:var(--px) 0 var(--ink),calc(var(--px)*-1) 0 var(--ink),0 var(--px) var(--ink),0 calc(var(--px)*-1) var(--ink)}
+.tl{position:absolute;left:max(calc(var(--px)*6),env(safe-area-inset-left));top:max(calc(var(--px)*6),env(safe-area-inset-top))}
+.row{display:flex;gap:var(--px);flex-wrap:wrap;max-width:calc(var(--px)*122)}
+.row+.row{margin-top:calc(var(--px)*2)}
+.tr{position:absolute;right:max(calc(var(--px)*6),env(safe-area-inset-right));top:max(calc(var(--px)*5),env(safe-area-inset-top));display:grid;grid-template-columns:auto auto;gap:calc(var(--px)*1.5) calc(var(--px)*3);align-items:center;justify-items:end;font-size:calc(var(--px)*13)}
+.tr canvas{justify-self:center}.tr span{color:#b9a27a}
+.tr b{font-weight:400;min-width:1ch;text-align:right}
+.bump{animation:bump .22s steps(3)}
+@keyframes bump{0%{transform:scale(1.35)}100%{transform:none}}
+#foe{position:absolute;left:0;top:0;display:none;flex-direction:column;align-items:center;gap:calc(var(--px)*2);will-change:transform}
+#foe.on{display:flex}
+#intent{width:calc(var(--px)*20);height:calc(var(--px)*20);display:grid;place-items:center;background:#0c0a09e6;border:var(--px) solid var(--c);box-shadow:0 0 0 var(--px) var(--ink);transform:scale(0)}
+#intent.on{transform:none;animation:pop .2s steps(4)}
+#intent.heavy{animation:pop .2s steps(4),throb .5s steps(2) .2s infinite}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.25)}100%{transform:none}}
+@keyframes throb{50%{border-color:#ffd9a0}}
+#bar{height:calc(var(--px)*5);background:#1a0f0d;border:var(--px) solid var(--ink);box-shadow:inset 0 0 0 0 #000;position:relative;width:calc(var(--px)*44)}
+#foe.boss #bar{width:calc(var(--px)*96);height:calc(var(--px)*7)}
+#bar i,#bar u{position:absolute;inset:0 auto 0 0;display:block}
+#bar u{background:#f4e3c0;transition:width .5s steps(12) .12s}
+#bar i{background:linear-gradient(#e8553d 0 50%,#a82a22 50%)}
+#btns{position:absolute;left:50%;bottom:max(calc(var(--px)*5),env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + var(--px)*12));display:flex;gap:calc(var(--px)*4);transition:transform .16s steps(5);pointer-events:none}
+#btns.on{transform:translate(-50%,0);pointer-events:auto}
+#btns button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:calc(var(--px)*2);min-height:44px;height:calc(var(--px)*16);padding:0 calc(var(--px)*5) 0 calc(var(--px)*3);background:#15100dd9;border:var(--px) solid #5c4630;box-shadow:0 0 0 var(--px) var(--ink);color:#cbb994;font:calc(var(--px)*9)/1 Jersey,monospace;text-shadow:none;letter-spacing:.04em;touch-action:manipulation}
+#btns button:hover{border-color:#a07a4a;color:var(--bone)}
+#btns button:focus-visible{outline:var(--px) solid var(--bone);outline-offset:var(--px)}
+#btns.wait button{opacity:.62}
+#btns button.lit{opacity:1;background:#ffb14a;border-color:#ffe2ae;color:#1b0f06}
+#btns button#bBlock.lit{background:#9db4cc;border-color:#e6f1ff;color:#0b1118}
+#msg{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);white-space:nowrap;font-size:calc(var(--px)*12);color:#ffd98c;opacity:0;transition:opacity .18s steps(3)}
+#msg.on{opacity:1}
+#title{position:absolute;left:0;right:0;top:9%;text-align:center;font:calc(var(--px)*36)/.9 Jacquard,serif;color:#ffc676;opacity:0;transition:opacity .4s steps(6);text-shadow:0 var(--px) #7a3010,0 calc(var(--px)*2) var(--ink),var(--px) 0 var(--ink),calc(var(--px)*-1) 0 var(--ink),0 calc(var(--px)*-1) var(--ink)}
+#title.on{opacity:1}
+#dead{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .5s steps(6);background:#0b0807eb;border:var(--px) solid #6d2a1e;box-shadow:0 0 0 var(--px) var(--ink);padding:calc(var(--px)*9) calc(var(--px)*16) calc(var(--px)*10)}
+#dead.on{opacity:1}
+#dead h2{margin:0 0 calc(var(--px)*6);font:calc(var(--px)*28)/.9 Jacquard,serif;color:var(--blood);white-space:nowrap}
+#dead dl{margin:0;display:grid;grid-template-columns:auto auto;gap:calc(var(--px)*2) calc(var(--px)*8);justify-content:space-between}
+#dead dt{color:#a9977a;text-align:left}#dead dd{margin:0;text-align:right}
+#snd{all:unset;position:absolute;right:calc(var(--px)*4);bottom:calc(var(--px)*4);cursor:pointer;pointer-events:auto;display:flex;align-items:center;gap:calc(var(--px)*2);font-size:calc(var(--px)*7);color:#d8c7a2;opacity:.72;padding:calc(var(--px)*2);min-height:32px}
+#snd:hover{opacity:1}#snd:focus-visible{outline:var(--px) solid var(--bone)}
+#snd.icon span{display:none}#snd.icon{opacity:.45}
+#nogl{position:fixed;inset:0;display:none;place-items:center;font:24px Jersey,monospace;color:var(--bone)}
+@media (max-aspect-ratio:3/4){#btns{gap:calc(var(--px)*2)}#msg{bottom:32%}#title{font-size:calc(var(--px)*24);top:15%}#snd{bottom:calc(var(--px)*25)}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Torchlight Depths, a self-playing dungeon crawl"></canvas>
+<div id="hud">
+  <div class="tl"><div class="row" id="hearts"></div><div class="row" id="potions"></div></div>
+  <div class="tr" id="stats"></div>
+  <div id="foe"><div id="intent"></div><div id="bar"><u></u><i></i></div></div>
+  <div id="msg" role="status"></div>
+  <div id="title" class="on">Torchlight Depths</div>
+  <div id="dead"><h2>The torch goes out</h2><dl><dt>Depth reached</dt><dd id="dDepth"></dd><dt>Monsters slain</dt><dd id="dSlain"></dd></dl></div>
+  <div id="btns"><button id="bAttack" type="button">ATTACK</button><button id="bBlock" type="button">BLOCK</button></div>
+  <button id="snd" type="button"><span>click for sound</span></button>
+</div>
+<div id="nogl">This game needs WebGL 2.</div>
+<script>{{THREE}}</script>
+<script>{{GAME}}</script>
+</body>
+</html>

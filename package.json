@@ -1,0 +1,17 @@
+{
+  "name": "torchlight-depths",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/jacquard-12": "^6.0.0",
+    "@fontsource/jersey-10": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}
